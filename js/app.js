@@ -190,7 +190,8 @@
       '<button class="zl" data-act="zoom-fit" title="Fit to width">' + Math.round(S.scale * 100) + '%</button>' +
       '<button class="icon-btn" data-act="zoom-in" title="Zoom in">' + I('zoomIn') + '</button>' +
       '<span class="div"></span>' +
-      '<span class="pc' + (n > 2 ? ' warn' : '') + '">' + (n > 2 ? I('alert') : '') + n + ' page' + (n > 1 ? 's' : '') + ' · ' + RB.PAGE[S.render.r.pageSize].label + '</span>';
+      '<span class="pc' + (n > 2 ? ' warn' : '') + '">' + (n > 2 ? I('alert') : '') + n + ' page' + (n > 1 ? 's' : '') + ' · ' + RB.PAGE[S.render.r.pageSize].label + '</span>' +
+      '<span class="div hide-md"></span><span class="ats" title="Single column, real text, correct reading order">' + I('check') + 'ATS-safe</span>';
   }
 
   function updateScore() {
@@ -221,8 +222,8 @@
     $('#themeBtn').innerHTML = I(dark ? 'sun' : 'moon');
     $('#themeBtn').setAttribute('data-act', 'theme');
     $('#proSlot').innerHTML = S.pro
-      ? '<span class="pro-chip" title="' + esc(C.brand) + ' Pro is active">' + I('crown') + '<span class="hide-sm">PRO</span></span>'
-      : '<button class="btn pro" data-act="upgrade">' + I('crown') + '<span class="hide-sm">Go Pro</span></button>';
+      ? '<span class="pro-chip" title="' + esc(C.brand) + ' Pro is active">Pro</span>'
+      : '<button class="btn pro" data-act="upgrade">Get Pro</button>';
     document.title = C.brand + ' — ' + C.tagline;
   }
 
@@ -266,8 +267,8 @@
   function renderContent() {
     var d = S.doc, h = '';
     if (d.isSample) {
-      h += '<div class="banner">' + I('sparkles') + '<div><b>You\'re editing a sample resume</b>Replace it with your details — or start from a clean slate. Everything saves automatically in this browser.' +
-        '<div class="row"><button class="btn primary sm" data-act="start-blank">Start blank</button><button class="btn sm" data-act="keep-sample">Keep &amp; edit sample</button></div></div></div>';
+      h += '<div class="note"><b>This is a sample resume.</b>Overwrite it with your own details, or start from a clean page. Everything saves automatically in this browser.' +
+        '<div class="row"><button class="btn primary sm" data-act="start-blank">Start blank</button><button class="btn sm" data-act="keep-sample">Edit the sample</button></div></div>';
     }
     h += basicsCard();
     h += d.sections.map(function (s, i) { return secCard(s, i); }).join('');
@@ -284,7 +285,7 @@
     }
     var tpl = RB.tpl(S.doc.design.template);
     return '<div class="card' + (open ? ' open' : '') + '" data-card="basics">' +
-      '<div class="card-head"><button class="card-toggle" data-act="toggle-basics"><span class="card-icon">' + I('user') + '</span><span class="card-title">Personal details</span>' + I('chevronDown', 'card-chev') + '</button></div>' +
+      '<div class="card-head"><button class="card-toggle" data-act="toggle-basics"><span class="card-idx">00</span><span class="card-title">Personal details</span>' + I('chevronDown', 'card-chev') + '</button></div>' +
       '<div class="card-body">' +
         '<div class="photo-row"><div class="photo-av">' + (b.photo ? '<img src="' + esc(b.photo) + '" alt="">' : I('image')) + '</div>' +
           '<div class="txt"><b>Profile photo <small style="font-weight:500;color:var(--text-3)">optional</small></b>' +
@@ -316,8 +317,8 @@
     var last = S.doc.sections.length - 1;
     return '<div class="card' + (open ? ' open' : '') + (sec.visible ? '' : ' hidden-sec') + '" data-sid="' + sec.id + '">' +
       '<div class="card-head">' +
-        '<button class="card-toggle" data-act="toggle-sec"><span class="card-icon">' + I(def.icon) + '</span><span class="card-title">' + esc(sec.title) + '</span>' +
-        '<span class="card-meta">' + secMeta(sec) + '</span>' + I('chevronDown', 'card-chev') + '</button>' +
+        '<button class="card-toggle" data-act="toggle-sec"><span class="card-idx">' + (idx < 9 ? '0' : '') + (idx + 1) + '</span><span class="card-title">' + esc(sec.title) + '</span>' +
+        '<span class="card-meta' + (secMeta(sec) === 'Empty' ? ' empty' : '') + '">' + secMeta(sec) + '</span>' + I('chevronDown', 'card-chev') + '</button>' +
         '<div class="card-actions">' +
           '<button class="icon-btn sm" data-act="vis-sec" title="' + (sec.visible ? 'Hide from resume' : 'Show on resume') + '">' + I(sec.visible ? 'eye' : 'eyeOff') + '</button>' +
           '<button class="icon-btn sm" data-act="up-sec" title="Move up"' + (idx === 0 ? ' disabled' : '') + '>' + I('up') + '</button>' +
@@ -418,7 +419,7 @@
       sec[path[2]] = v;
       var card = el.closest('.card');
       if (path[2] === 'title' && card) $('.card-title', card).textContent = v || RB.SECTION_TYPES[sec.type].label;
-      if (card) $('.card-meta', card).textContent = secMeta(sec);
+      if (card) setMeta(card, sec);
     } else if (kind === 'item') {
       var s2 = findSec(path[1]), it = findItem(path[1], path[2]); if (!it) return;
       it[path[3]] = v;
@@ -428,7 +429,7 @@
         bEl.textContent = sm.t; bEl.classList.toggle('empty', !U.hasContent(it));
         $('.item-sum span', item).textContent = sm.s;
       }
-      var c2 = el.closest('.card'); if (c2) $('.card-meta', c2).textContent = secMeta(s2);
+      var c2 = el.closest('.card'); if (c2) setMeta(c2, s2);
     } else if (kind === 'design') {
       S.doc.design[path[1]] = v;
       var out = el.closest('.range-row') && $('output', el.closest('.range-row'));
@@ -442,6 +443,11 @@
       if (cEl) { cEl.textContent = len + ' / ' + lim[1]; cEl.className = 'counter ' + counterCls(len, lim[0], lim[1]); }
     }
     touch();
+  }
+
+  function setMeta(card, sec) {
+    var m = $('.card-meta', card); if (!m) return;
+    var t = secMeta(sec); m.textContent = t; m.classList.toggle('empty', t === 'Empty');
   }
 
   function fmtRange(k, v) {
@@ -486,14 +492,13 @@
     var h = '';
 
     // Template
-    h += '<div class="dblock"><h3>Template <button data-act="open-gallery">Browse all →</button></h3>' +
+    h += '<div class="dblock"><h3>Template <button data-act="open-gallery">See all 12 →</button></h3>' +
       '<div class="cur-tpl"><div class="mini" data-thumb style="position:relative;aspect-ratio:210/297">' + thumbHTML(tpl.id, td) + '</div>' +
-      '<div class="info"><b>' + esc(tpl.name) + (tpl.pro ? ' <span class="badge pro">PRO</span>' : '') + '</b><p>' + esc(tpl.desc) + '</p>' +
-      '<div class="tags-row" style="display:flex;gap:5px;flex-wrap:wrap">' + (tpl.ats ? '<span class="badge ok">' + I('check') + 'ATS-friendly</span>' : '<span class="badge soft">Best for creative roles</span>') +
-      (tpl.layout === 'two' ? '<span class="badge soft">2 columns</span>' : '') + '</div></div></div>' +
+      '<div class="info"><b>' + esc(tpl.name) + (tpl.pro && !S.pro ? ' <span class="badge pro">Pro</span>' : '') + '</b><p>' + esc(tpl.desc) + '</p>' +
+      '<div class="tags-row"><span class="badge ok">' + I('check') + 'ATS-safe</span>' + (tpl.best || []).map(function (x) { return '<span class="badge soft">' + esc(x) + '</span>'; }).join('') + '</div></div></div>' +
       '<div class="tpl-strip">' + RB.TEMPLATES.map(function (t) {
-        return '<button data-act="set-tpl" data-id="' + t.id + '" class="' + (t.id === tpl.id ? 'active' : '') + '" title="' + esc(t.name) + '" style="aspect-ratio:210/297" data-thumb>' +
-          thumbHTML(t.id, td) + (t.pro && !S.pro ? '<span class="lock">' + I('crown') + '</span>' : '') + '</button>';
+        return '<button data-act="set-tpl" data-id="' + t.id + '" class="' + (t.id === tpl.id ? 'active' : '') + '" title="' + esc(t.name) + '"><span class="th" data-thumb>' +
+          thumbHTML(t.id, td) + (t.pro && !S.pro ? '<span class="lock">PRO</span>' : '') + '</span><span class="nm">' + esc(t.name) + '</span></button>';
       }).join('') + '</div></div>';
 
     // Colour
@@ -534,7 +539,7 @@
       '</div>';
 
     // Smart fit
-    h += '<div class="dblock"><div class="fit-card"><span class="ic-wrap">' + I('wand') + '</span><div class="txt"><b>Smart Fit' + (S.pro ? '' : ' <span class="badge pro">PRO</span>') + '</b>' +
+    h += '<div class="dblock"><div class="fit-card"><div class="txt"><b>Smart Fit' + (S.pro ? '' : ' <span class="badge pro">Pro</span>') + '</b>' +
       '<span>Auto-tunes size and spacing to fit one page.</span></div><button class="btn primary sm" data-act="smart-fit">Fit to 1 page</button></div>' +
       '<div style="margin-top:12px;text-align:center"><button class="btn ghost sm" data-act="reset-design">' + I('undo') + 'Reset design to template defaults</button></div></div>';
 
@@ -549,33 +554,64 @@
   /* ---------------------------------------------------------------------
      Review tab
      --------------------------------------------------------------------- */
-  function renderReview() {
-    var rv = RB.review(S.doc, S.pages);
-    var col = rv.score >= 75 ? 'var(--ok)' : rv.score >= 55 ? 'var(--warn)' : 'var(--bad)';
-    var R = 40, Cf = 2 * Math.PI * R;
-    var checks = rv.checks.slice().sort(function (a, b) { return (a.ok - b.ok) || (b.w - a.w); });
-    var h = '<div class="score-card"><div class="ring"><svg viewBox="0 0 100 100"><circle class="bg" cx="50" cy="50" r="' + R + '"/>' +
-      '<circle class="fg" cx="50" cy="50" r="' + R + '" stroke="' + col + '" stroke-dasharray="' + Cf + '" stroke-dashoffset="' + (Cf * (1 - rv.score / 100)) + '"/></svg>' +
-      '<div class="val"><div>' + rv.score + '<small>/ 100</small></div></div></div>' +
-      '<div><h3>' + RB.scoreLabel(rv.score) + '</h3><p>' + rv.passed + ' of ' + rv.checks.length + ' recruiter &amp; ATS checks passed. Fix the items below to raise your score.</p></div></div>';
+  function atsText() {
+    var sh = $('#measure .sheet');
+    var t = sh ? sh.innerText : RB.docText(S.doc);
+    return t.replace(/\u00a0/g, ' ').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+  }
 
-    h += '<div class="checks">' + checks.map(function (c) {
+  function renderReview() {
+    var rv = RB.review(S.doc, S.pages), tpl = RB.tpl(S.doc.design.template);
+    var failing = rv.checks.filter(function (c) { return !c.ok; }).sort(function (a, b) { return b.w - a.w; });
+    var passing = rv.checks.filter(function (c) { return c.ok; });
+
+    var h = '<div class="rv-score"><div class="rv-num"><span class="big">' + rv.score + '</span><span class="of">/100</span></div>' +
+      '<div class="rv-meta"><b>' + RB.scoreLabel(rv.score) + '</b><span>' + rv.passed + ' of ' + rv.checks.length + ' checks passed</span></div></div>' +
+      '<div class="rv-bar">' + rv.checks.map(function (c) { return '<i class="' + (c.ok ? 'ok' : 'bad') + '" title="' + esc(c.title) + '"></i>'; }).join('') + '</div>' +
+      '<div class="rv-cap">Scored on what recruiters and applicant tracking systems actually check.</div>';
+
+    // ATS parse test — reads the real rendered resume, in PDF reading order.
+    var p = RB.atsParse(S.doc, atsText());
+    function row(label, val, ok, miss) {
+      return '<div class="ats-row ' + (ok ? 'ok' : 'bad') + '"><dt>' + label + '</dt><dd' + (val ? '' : ' class="miss"') + '>' + (val ? esc(val) : miss) + '</dd><span class="st">' + I(ok ? 'check' : 'alert') + '</span></div>';
+    }
+    var secsOk = p.sections.length && p.sections.every(function (x) { return x.found && x.standard; });
+    h += '<div class="rv-h"><h3>ATS parse test</h3><span class="hint">What the parser extracts</span></div>' +
+      '<div class="ats-card"><div class="ats-top">' + I('check') + '<span><b>' + esc(tpl.name) + ' is ATS-safe.</b> One column, real selectable text, read top to bottom in the right order.</span></div>' +
+      '<dl class="ats-rows">' +
+        row('Name', p.name, p.nameOk, 'Not detected. Add your full name') +
+        row('Email', p.email, !!p.email, 'Not found') +
+        row('Phone', p.phone, !!p.phone, 'Not found') +
+        row('Profile link', p.link, !!p.link, 'Add LinkedIn or a portfolio') +
+        '<div class="ats-row ' + (secsOk ? 'ok' : 'bad') + '"><dt>Sections</dt><dd style="white-space:normal"><span class="ats-secs">' +
+          (p.sections.map(function (x) { return '<span class="' + (x.found && x.standard ? '' : 'warn') + '">' + esc(x.title) + '</span>'; }).join('') || 'None yet') +
+        '</span></dd><span class="st">' + I(secsOk ? 'check' : 'alert') + '</span></div>' +
+        row('Positions', p.roles ? p.roles + ' found' : '', p.roles > 0, 'No experience found') +
+        row('Skills', p.skills ? p.skills + ' keywords' : '', p.skills >= 6, 'Add at least 6 skills') +
+      '</dl><div class="ats-foot"><button class="btn sm" data-act="ats-text">' + I('text') + 'View extracted text</button></div></div>';
+
+    // Checks
+    h += '<div class="rv-h"><h3>' + (failing.length ? 'Fix these first' : 'Everything checks out') + '</h3><span class="hint">' + (failing.length ? failing.length + ' to improve' : 'Nice work') + '</span></div>';
+    var list = failing.concat(S.ui.showPassed ? passing : []);
+    h += '<div class="checks">' + list.map(function (c) {
       return '<div class="check ' + (c.ok ? 'ok' : 'bad') + '"><span class="st">' + I(c.ok ? 'check' : 'alert') + '</span><div class="txt"><b>' + esc(c.title) + '</b><span>' + esc(c.tip) + '</span></div>' +
         (!c.ok && c.jump ? '<button class="btn sm fix" data-act="jump" data-jump="' + esc(c.jump) + '">Fix</button>' : '') + '</div>';
-    }).join('') + '</div>';
+    }).join('') +
+      (passing.length ? '<button class="checks-more" data-act="toggle-passed">' + (S.ui.showPassed ? 'Hide' : 'Show') + ' ' + passing.length + ' passed check' + (passing.length > 1 ? 's' : '') + '</button>' : '') + '</div>';
 
+    // Job match
     var jd = S.doc.jd || '';
-    h += '<div class="rv-h"><h3>' + I('target') + 'Job match' + (S.pro ? '' : ' <span class="badge pro">PRO</span>') + '</h3></div>' +
-      '<div class="jm-card"><div class="hint">Paste the job description you\'re applying to. We\'ll find the keywords recruiters and ATS filters look for — and which ones your resume is missing.</div>' +
+    h += '<div class="rv-h"><h3>Job match ' + (S.pro ? '' : '<span class="badge pro" style="vertical-align:middle">Pro</span>') + '</h3><span class="hint">Tailor to one posting</span></div>' +
+      '<div class="jm-card"><div class="hint">Paste the job description. You\'ll see which keywords the ATS will search for, and which ones your resume is missing.</div>' +
       '<textarea class="input" id="jdInput" placeholder="Paste the full job description here…">' + esc(jd) + '</textarea>' +
-      '<button class="btn primary block" data-act="analyze-jd">' + I('sparkles') + 'Analyze match</button><div class="jm-res" id="jmRes"></div></div>';
+      '<button class="btn primary block" data-act="analyze-jd">' + I('target') + 'Check keyword match</button><div class="jm-res" id="jmRes"></div></div>';
 
-    h += '<div class="rv-h"><h3>' + I('info') + 'What recruiters look for</h3></div><ul class="tips">' +
-      '<li><b>The 6-second scan.</b> Put your strongest, most recent wins at the top of each role.</li>' +
+    h += '<div class="rv-h"><h3>How hiring actually works</h3></div><ul class="tips">' +
+      '<li><b>The ATS filters first.</b> It searches for the exact skills and titles in the posting. Mirror their wording.</li>' +
+      '<li><b>Then a human skims for ~7 seconds.</b> Put your strongest, most recent win first in every role.</li>' +
       '<li><b>Numbers beat adjectives.</b> “Cut churn 18%” beats “excellent retention skills”.</li>' +
-      '<li><b>Mirror the job post.</b> Use the exact tool and skill names from the description.</li>' +
       '<li><b>One page</b> under ~8 years of experience; two pages max after that.</li>' +
-      '<li><b>Submit a text PDF.</b> Download PDF here creates selectable text that ATS can parse.</li>' +
+      '<li><b>Upload the PDF from Download PDF.</b> It\'s real text, so parsers read it perfectly.</li>' +
       '<li><b>Tailor every application.</b> Duplicate this resume per role from the resume menu.</li></ul>';
 
     $('#tab-review').innerHTML = h;
@@ -588,10 +624,10 @@
     if (!r.total) { el.innerHTML = '<div class="hint">Paste a longer job description to analyze.</div>'; return; }
     var col = r.pct >= 70 ? 'var(--ok)' : r.pct >= 45 ? 'var(--warn)' : 'var(--bad)';
     var FREE = 3, miss = r.missing;
-    var h = '<div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:15px">' + r.pct + '% keyword match</b><span class="hint">' + r.matched.length + ' of ' + r.total + ' keywords</span></div>' +
+    var h = '<div class="jm-head"><b>' + r.pct + '%</b><span class="hint">' + r.matched.length + ' of ' + r.total + ' keywords matched</span></div>' +
       '<div class="jm-bar"><i style="width:' + r.pct + '%;background:' + col + '"></i></div>';
     if (miss.length) {
-      h += '<div class="lbl">Missing — add these where truthful</div><div class="kw miss">' +
+      h += '<div class="lbl">Missing. Add the ones that are true for you</div><div class="kw miss">' +
         miss.map(function (k, i) { return '<span class="' + (!S.pro && i >= FREE ? 'blur' : '') + '">' + esc(!S.pro && i >= FREE ? 'keyword' : k) + '</span>'; }).join('') + '</div>';
       if (!S.pro && miss.length > FREE) h += '<div class="kw-lock">' + I('lock') + '<span>' + (miss.length - FREE) + ' more missing keywords</span><button class="btn pro sm" data-act="upgrade" data-reason="jobmatch">Unlock</button></div>';
     }
@@ -746,10 +782,10 @@
   /* ---- template gallery ------------------------------------------------ */
   var galleryRO = null;
   function openGallery() {
-    var filters = [['all', 'All templates'], ['ats', 'ATS-friendly'], ['one', 'Single column'], ['two', 'Two column'], ['photo', 'With photo'], ['free', 'Free']];
+    var filters = [['all', 'All 12'], ['free', 'Free']].concat(RB.INDUSTRIES.map(function (x) { return [x, x]; }));
     modal({
       cls: 'wide',
-      html: '<div class="modal-head"><div class="grow"><h2>Choose a template</h2><p>Every template is fully customisable — colours, fonts, spacing and sections. Switch anytime; your content stays.</p></div><button class="icon-btn" data-close>' + I('x') + '</button></div>' +
+      html: '<div class="modal-head"><div class="grow"><h2>Choose a template</h2><p>All 12 are single-column and ATS-safe. Switch anytime and your content stays.</p></div><button class="icon-btn" data-close>' + I('x') + '</button></div>' +
         '<div class="filters">' + filters.map(function (f) { return '<button class="chip' + (S.ui.filter === f[0] ? ' active' : '') + '" data-f="' + f[0] + '">' + f[1] + '</button>'; }).join('') + '</div>' +
         '<div class="modal-body"><div class="tpl-grid" id="tplGrid"></div></div>',
       onOpen: function (ov, close) {
@@ -757,15 +793,15 @@
         function draw() {
           var cur = S.doc.design.template, f = S.ui.filter;
           var list = RB.TEMPLATES.filter(function (t) {
-            return f === 'all' || (f === 'ats' && t.ats) || (f === 'one' && t.layout === 'one') || (f === 'two' && t.layout === 'two') || (f === 'photo' && t.photo) || (f === 'free' && !t.pro);
+            return f === 'all' || (f === 'free' && !t.pro) || (t.best || []).indexOf(f) > -1;
           });
           grid.innerHTML = list.map(function (t) {
             return '<button class="tpl-card' + (t.id === cur ? ' active' : '') + '" data-tpl="' + t.id + '"><div class="tpl-thumb" data-thumb>' + thumbHTML(t.id, td) +
               (t.id === cur ? '<span class="badge ok current-tag">' + I('check') + 'Current</span>' : '') +
-              '<span class="corner">' + (t.pro && !S.pro ? '<span class="badge pro">' + I('crown') + 'PRO</span>' : '') + '</span>' +
+              '<span class="corner">' + (t.pro && !S.pro ? '<span class="badge pro">Pro</span>' : '') + '</span>' +
               '<span class="btn primary sm use">Use this template</span></div>' +
               '<div class="tpl-meta"><b>' + esc(t.name) + '</b><p>' + esc(t.desc) + '</p><div class="tags-row">' +
-              (t.ats ? '<span class="badge ok">ATS-friendly</span>' : '') + (t.layout === 'two' ? '<span class="badge soft">2 columns</span>' : '') + (t.photo ? '<span class="badge soft">Photo</span>' : '') +
+              '<span class="badge ok">ATS-safe</span>' + (t.best || []).map(function (x) { return '<span class="badge soft">' + esc(x) + '</span>'; }).join('') +
               '</div></div></button>';
           }).join('');
           requestAnimationFrame(function () { scaleThumbs(grid); });
@@ -813,24 +849,25 @@
     var freeAlt = reason === 'template';
     modal({
       cls: 'md',
-      html: '<button class="icon-btn" data-close style="position:absolute;top:12px;right:12px;z-index:2">' + I('x') + '</button>' +
-        '<div class="modal-body" style="padding:0"><div class="up-hero"><div class="crown">' + I('crown') + '</div><h2>Unlock ' + esc(C.brand) + ' Pro</h2><p>' + esc(sub) + '</p></div>' +
-        '<div style="padding:4px 24px 22px"><ul class="up-feats">' +
-          ['All 12 templates — 8 premium designs', 'Smart Fit to one page', 'Full job-description keyword match', 'Unlimited tailored resumes', 'Every future template, free', 'Priority support']
+      html: '<button class="icon-btn" data-close style="position:absolute;top:14px;right:14px;z-index:2">' + I('x') + '</button>' +
+        '<div class="modal-body" style="padding:0"><div class="up-wrap"><span class="badge pro">' + esc(C.brand) + ' Pro</span>' +
+        '<h2 style="margin-top:12px">Stand out to the human after you pass the robot.</h2><p class="sub">' + esc(sub) + '</p>' +
+        '<ul class="up-feats">' +
+          ['8 exclusive ATS-safe templates', 'Smart Fit to one page', 'Every missing job keyword', 'Unlimited tailored resumes', 'New templates as they launch', 'Priority email support']
             .map(function (f) { return '<li>' + I('check') + f + '</li>'; }).join('') + '</ul>' +
-          '<div class="plans">' + C.plans.map(function (p) {
-            return '<button class="plan' + (p.id === plan ? ' active' : '') + '" data-plan="' + p.id + '">' + (p.best ? '<span class="badge pro best">BEST VALUE</span>' : '') +
-              '<div class="nm">' + esc(p.name) + '</div><div class="pr">' + esc(C.currency) + p.price + ' <small>' + esc(p.period) + '</small></div><div class="nt">' + esc(p.note) + '</div></button>';
-          }).join('') + '</div>' +
-          '<button class="btn pro lg block" style="margin-top:14px" data-pay>Continue</button>' +
-          '<div id="upNotice"></div>' +
-          '<div class="license"><input class="input" id="licIn" placeholder="Have a license key?"><button class="btn" data-lic>' + I('key') + 'Apply</button></div>' +
-          '<div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px">' +
-            (freeAlt ? '<button class="btn ghost sm" data-free>Use a free template instead</button>' : '') +
-            (C.demoUnlock ? '<button class="btn ghost sm" data-demo>' + I('sparkles') + 'Unlock demo (dev mode)</button>' : '') +
-          '</div>' +
-          '<div class="fine">Secure checkout · Your resumes stay private in your browser</div>' +
-        '</div></div>',
+        '<div class="plans">' + C.plans.map(function (p) {
+          return '<button class="plan' + (p.id === plan ? ' active' : '') + '" data-plan="' + p.id + '">' + (p.best ? '<span class="badge pro best">Best value</span>' : '') +
+            '<div class="nm">' + esc(p.name) + '</div><div class="pr">' + esc(C.currency) + p.price + ' <small>' + esc(p.period) + '</small></div><div class="nt">' + esc(p.note) + '</div></button>';
+        }).join('') + '</div>' +
+        '<button class="btn primary lg block" style="margin-top:14px" data-pay>Continue</button>' +
+        '<div id="upNotice"></div>' +
+        '<div class="license"><input class="input" id="licIn" placeholder="Have a license key?"><button class="btn" data-lic>' + I('key') + 'Apply</button></div>' +
+        '<div class="up-alt">' +
+          (freeAlt ? '<button class="btn ghost sm" data-free>Use a free template instead</button>' : '') +
+          (C.demoUnlock ? '<button class="btn ghost sm" data-demo>Unlock demo (dev mode)</button>' : '') +
+        '</div>' +
+        '<div class="fine">Secure checkout · Your resumes never leave your browser</div>' +
+      '</div></div>',
       onOpen: function (ov, close) {
         var payBtn = $('[data-pay]', ov);
         function label() { var p = C.plans.find(function (x) { return x.id === plan; }); payBtn.textContent = 'Continue — ' + C.currency + p.price + (p.id === 'monthly' ? ' / month' : ''); }
@@ -838,7 +875,7 @@
         $$('[data-plan]', ov).forEach(function (b) {
           b.addEventListener('click', function () { plan = b.getAttribute('data-plan'); $$('[data-plan]', ov).forEach(function (x) { x.classList.toggle('active', x === b); }); label(); });
         });
-        var notice = function (msg, ok) { $('#upNotice', ov).innerHTML = '<div class="notice"' + (ok ? ' style="background:var(--ok-soft);color:var(--ok)"' : '') + '>' + msg + '</div>'; };
+        var notice = function (msg, ok) { $('#upNotice', ov).innerHTML = '<div class="notice' + (ok ? ' ok' : '') + '">' + msg + '</div>'; };
         payBtn.addEventListener('click', function () {
           var url = C.checkoutUrls[plan];
           if (url) { window.open(url, '_blank', 'noopener'); notice('Complete checkout in the new tab. Your license key will arrive by email — paste it below to activate.', true); }
@@ -883,7 +920,7 @@
         '<div class="choice-grid">' +
           '<button class="choice active" data-m="blank">' + I('file') + '<b>Start blank</b><span>Empty sections ready to fill</span></button>' +
           '<button class="choice" data-m="copy">' + I('copy') + '<b>Copy current</b><span>Reuse “' + esc(S.doc.name) + '”</span></button>' +
-          '<button class="choice" data-m="sample">' + I('sparkles') + '<b>From example</b><span>See a strong resume, then edit</span></button>' +
+          '<button class="choice" data-m="sample">' + I('text') + '<b>From example</b><span>See a strong resume, then edit</span></button>' +
         '</div></div>' +
         '<div class="modal-foot"><button class="btn" data-close>Cancel</button><button class="btn primary" data-ok>Create resume</button></div>',
       onOpen: function (ov, close) {
@@ -1221,6 +1258,22 @@
         var empty = $$('.card-body input, .card-body textarea', target).find(function (x) { return !x.value; });
         if (!isMobile()) setTimeout(function () { (empty || inp) && (empty || inp).focus({ preventScroll: true }); }, 350);
       }
+    },
+    'toggle-passed': function () { S.ui.showPassed = !S.ui.showPassed; renderReview(); },
+    'ats-text': function () {
+      renderPreview();
+      var t = atsText();
+      modal({
+        cls: 'md',
+        html: '<div class="modal-head"><div class="grow"><h2>What the ATS reads</h2><p>The exact text extracted from your PDF, in reading order. If it reads cleanly here, it parses cleanly in Workday, Greenhouse, Lever, Taleo and iCIMS.</p></div><button class="icon-btn" data-close>' + I('x') + '</button></div>' +
+          '<div class="modal-body"><pre class="parsed">' + esc(t) + '</pre></div>' +
+          '<div class="modal-foot"><button class="btn" data-copy>' + I('copy') + 'Copy text</button><button class="btn primary" data-close>Done</button></div>',
+        onOpen: function (ov) {
+          $('[data-copy]', ov).addEventListener('click', function () {
+            if (navigator.clipboard) navigator.clipboard.writeText(t).then(function () { toast('Copied'); });
+          });
+        }
+      });
     },
     'analyze-jd': function () {
       var jd = $('#jdInput').value;

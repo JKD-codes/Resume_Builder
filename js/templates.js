@@ -186,12 +186,37 @@
       ['github', b.github, href(b.github)]
     ].filter(function (c) { return String(c[1] || '').trim(); });
   }
-  function contactHTML(b) {
+  // Separators are real text so ATS parsers can split the fields apart.
+  function contactHTML(b, icons) {
+    var sep = icons ? '<span class="c-sep">&nbsp; </span>' : '<span class="c-sep"> | </span>';
     return contactItems(b).map(function (c) {
       var label = c[0] === 'mail' || c[0] === 'phone' || c[0] === 'pin' ? esc(String(c[1]).trim()) : esc(prettyUrl(c[1]));
       var inner = c[2] ? '<a href="' + esc(c[2]) + '">' + label + '</a>' : '<span>' + label + '</span>';
       return '<span class="c-item">' + RB.icon(c[0], 'c-ic') + inner + '</span>';
-    }).join('');
+    }).join(sep);
+  }
+
+  // Initials are drawn to an image: as text they would be the first thing an
+  // ATS reads and could be mistaken for the candidate's name.
+  var monoCache = {};
+  function monogramURL(txt, family, color) {
+    var ready = document.fonts && document.fonts.check ? document.fonts.check('700 40px ' + family) : true;
+    var key = txt + '|' + family + '|' + color + '|' + ready;
+    if (monoCache[key]) return monoCache[key];
+    try {
+      var c = document.createElement('canvas'), S = 240;
+      c.width = c.height = S;
+      var x = c.getContext('2d');
+      x.fillStyle = color;
+      x.textAlign = 'center';
+      x.textBaseline = 'alphabetic';
+      x.font = '700 ' + (txt.length > 1 ? 92 : 110) + 'px ' + family;
+      var m = x.measureText(txt);
+      var asc = m.actualBoundingBoxAscent || 66, desc = m.actualBoundingBoxDescent || 0;
+      x.fillText(txt, S / 2, S / 2 + (asc - desc) / 2);
+      monoCache[key] = c.toDataURL('image/png');
+      return monoCache[key];
+    } catch (e) { return ''; }
   }
 
   /* ---- main ------------------------------------------------------------ */
@@ -204,12 +229,16 @@
     var icons = d.icons == null ? tpl.icons : !!d.icons;
     var b = doc.basics || {};
 
+    var onAccent = luminance(accent) > 0.45 ? '#111827' : '#ffffff';
     var showPhoto = !!(tpl.photo && d.showPhoto && b.photo);
-    var avatar = showPhoto
-      ? '<div class="h-photo"><img src="' + esc(b.photo) + '" alt=""></div>'
-      : (tpl.photo && tpl.monogram && d.showPhoto ? '<div class="h-photo h-mono"><span>' + esc(initials(b.name)) + '</span></div>' : '');
+    var avatar = '';
+    if (showPhoto) avatar = '<div class="h-photo"><img src="' + esc(b.photo) + '" alt=""></div>';
+    else if (tpl.photo && tpl.monogram && d.showPhoto) {
+      var mono = monogramURL(initials(b.name), font.head, onAccent);
+      if (mono) avatar = '<div class="h-photo h-mono"><img src="' + mono + '" alt=""></div>';
+    }
 
-    var contact = contactHTML(b);
+    var contact = contactHTML(b, icons);
     var head = '<header class="r-head' + (tpl.photo === 'head' && avatar ? ' has-photo' : '') + '">' +
       (tpl.photo === 'head' ? avatar : '') +
       '<div class="h-id"><h1 class="h-name">' + (esc(b.name) || 'Your Name') + '</h1>' +
@@ -243,7 +272,6 @@
     var mark = d.watermark ? '<div class="r-mark">Made with ' + esc(RB.config.brand) + '</div>' : '';
     var html = '<div class="sheet-bg"></div><div class="r-page">' + (tpl.header !== 'main' ? head : '') + body + mark + '</div>';
 
-    var onAccent = luminance(accent) > 0.45 ? '#111827' : '#ffffff';
     var my = Math.round(d.margin * 0.9 * 10) / 10;
     var vars = {
       '--accent': accent,

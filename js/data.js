@@ -58,76 +58,66 @@ RB.BULLETS = { disc: '•', dash: '–', arrow: '›', square: '▪', none: '' }
 RB.LANG_LEVELS = ['Native', 'Fluent', 'Professional', 'Intermediate', 'Basic'];
 
 /* -------------------------------------------------------------------------
-   Templates
-   layout   : 'one' | 'two'           header : 'top' | 'main' (inside main column)
-   contact  : 'head' | 'side'          photo  : null | 'head' | 'side'
+   Templates — every template is single-column with real, in-order text so it
+   parses cleanly in applicant tracking systems (Workday, Greenhouse, Lever,
+   Taleo, iCIMS). Visual variety comes from headers, headings, colour and type.
+   header   : always 'top'          contact : 'head'
+   photo    : null | 'head'         monogram: initials drawn as an image (not text)
    entry    : 'stack' | 'split' | 'left' | 'inline'
    orgFirst : company/school shown as the bold first line
+   best     : industries shown as gallery filters
    ------------------------------------------------------------------------- */
 RB.TEMPLATES = [
-  { id: 'modern', name: 'Modern', pro: false, ats: true,
-    desc: 'Clean, confident and recruiter-friendly. Works for almost every role.',
-    layout: 'one', header: 'top', contact: 'head', photo: null, entry: 'stack',
-    skills: 'rows', langs: 'inline', icons: true, font: 'inter', accent: '#2563eb' },
+  { id: 'modern', name: 'Modern', pro: false, best: ['Tech', 'Business'],
+    desc: 'Clean and confident. The safe choice for almost any role.',
+    entry: 'stack', skills: 'rows', icons: true, font: 'inter', accent: '#2563eb' },
 
-  { id: 'classic', name: 'Classic', pro: false, ats: true,
-    desc: 'The timeless serif format favoured by law, finance and consulting.',
-    layout: 'one', header: 'top', contact: 'head', photo: null, entry: 'split', orgFirst: true,
-    skills: 'rows', langs: 'inline', icons: false, font: 'source-serif', accent: '#111827' },
+  { id: 'classic', name: 'Classic', pro: false, best: ['Finance & Law', 'Academic'],
+    desc: 'Timeless centred serif format, the standard in law, finance and consulting.',
+    entry: 'split', orgFirst: true, skills: 'rows', icons: false, font: 'source-serif', accent: '#111827' },
 
-  { id: 'minimal', name: 'Minimal', pro: false, ats: true,
-    desc: 'Swiss-style whitespace with section labels in a quiet left rail.',
-    layout: 'one', header: 'top', contact: 'head', photo: null, entry: 'stack',
-    skills: 'rows', langs: 'inline', icons: false, font: 'dm-sans', accent: '#111827' },
+  { id: 'minimal', name: 'Minimal', pro: false, best: ['Design', 'Tech'],
+    desc: 'Quiet, generous whitespace with section labels in a left rail.',
+    entry: 'stack', skills: 'rows', icons: false, font: 'dm-sans', accent: '#111827' },
 
-  { id: 'compact', name: 'Compact', pro: false, ats: true,
-    desc: 'Dense and efficient — fits a long career on a single page.',
-    layout: 'one', header: 'top', contact: 'head', photo: null, entry: 'inline',
-    skills: 'rows', langs: 'inline', icons: false, font: 'source-sans', accent: '#0f766e' },
+  { id: 'compact', name: 'Compact', pro: false, best: ['Senior', 'Tech'],
+    desc: 'Dense and efficient. Fits a long career on a single page.',
+    entry: 'inline', skills: 'rows', icons: false, font: 'source-sans', accent: '#0f766e' },
 
-  { id: 'executive', name: 'Executive', pro: true, ats: true,
-    desc: 'Stately centred headings for senior leadership and director roles.',
-    layout: 'one', header: 'top', contact: 'head', photo: null, entry: 'split', orgFirst: true,
-    skills: 'rows', langs: 'inline', icons: false, font: 'playfair', accent: '#1f3a5f' },
+  { id: 'executive', name: 'Executive', pro: true, best: ['Leadership', 'Finance & Law'],
+    desc: 'Stately centred headings for director and C-level roles.',
+    entry: 'split', orgFirst: true, skills: 'rows', icons: false, font: 'playfair', accent: '#1f3a5f' },
 
-  { id: 'sidebar', name: 'Sidebar', pro: true, ats: false,
-    desc: 'Bold colour sidebar with photo, contact and skills at a glance.',
-    layout: 'two', sideFirst: true, header: 'main', contact: 'side', photo: 'side', monogram: true,
-    side: ['skills', 'languages', 'certifications', 'interests', 'awards', 'references'],
-    entry: 'stack', skills: 'rows', sideSkills: 'tags', langs: 'dots', icons: true, font: 'poppins', accent: '#1f3a5f' },
+  { id: 'sidebar', name: 'Sidebar', pro: true, best: ['Business', 'Creative'],
+    desc: 'A bold colour rail carries the section labels, while the text still reads in one clean column.',
+    photo: 'head', monogram: true, entry: 'stack', skills: 'rows', icons: true, font: 'poppins', accent: '#1f3a5f' },
 
-  { id: 'developer', name: 'Developer', pro: true, ats: true,
-    desc: 'Monospace accents and skill tags built for engineering roles.',
-    layout: 'one', header: 'top', contact: 'head', photo: null, entry: 'stack',
-    skills: 'tags', langs: 'inline', icons: true, font: 'mono', accent: '#0e7490' },
+  { id: 'developer', name: 'Developer', pro: true, best: ['Tech'],
+    desc: 'Monospace details and skill tags made for engineering roles.',
+    entry: 'stack', skills: 'tags', icons: true, font: 'mono', accent: '#0e7490' },
 
-  { id: 'bold', name: 'Bold', pro: true, ats: false,
+  { id: 'bold', name: 'Bold', pro: true, best: ['Creative', 'Marketing'],
     desc: 'A full-width colour header that makes your name impossible to miss.',
-    layout: 'one', header: 'top', contact: 'head', photo: 'head', monogram: true, entry: 'stack',
-    skills: 'rows', langs: 'inline', icons: true, font: 'manrope', accent: '#4338ca' },
+    photo: 'head', monogram: true, entry: 'stack', skills: 'rows', icons: true, font: 'manrope', accent: '#1e3a8a' },
 
-  { id: 'timeline', name: 'Timeline', pro: true, ats: true,
-    desc: 'Dates on a vertical timeline to show clear career progression.',
-    layout: 'one', header: 'top', contact: 'head', photo: null, entry: 'left',
-    skills: 'rows', langs: 'inline', icons: true, font: 'ibm-plex', accent: '#c2410c' },
+  { id: 'timeline', name: 'Timeline', pro: true, best: ['Career change', 'Business'],
+    desc: 'Dates on a timeline that shows clear career progression.',
+    entry: 'left', skills: 'rows', icons: true, font: 'ibm-plex', accent: '#c2410c' },
 
-  { id: 'elegant', name: 'Elegant', pro: true, ats: false,
-    desc: 'Refined serif typography with a soft tinted side column.',
-    layout: 'two', sideFirst: false, header: 'main', contact: 'side', photo: 'side', monogram: true,
-    side: ['skills', 'languages', 'certifications', 'interests', 'awards', 'references'],
-    entry: 'stack', skills: 'rows', sideSkills: 'stack', langs: 'dots', icons: true, font: 'lora', accent: '#9f1239' },
+  { id: 'elegant', name: 'Elegant', pro: true, best: ['Academic', 'Creative'],
+    desc: 'Refined serif headings with a soft editorial feel.',
+    photo: 'head', entry: 'stack', skills: 'rows', icons: false, font: 'lora', accent: '#9f1239' },
 
-  { id: 'corporate', name: 'Corporate', pro: true, ats: true,
-    desc: 'Structured and polished with a split header — great for business roles.',
-    layout: 'one', header: 'top', contact: 'head', photo: null, entry: 'stack',
-    skills: 'rows', langs: 'inline', icons: true, font: 'lato', accent: '#1f3a5f' },
+  { id: 'corporate', name: 'Corporate', pro: true, best: ['Business', 'Finance & Law'],
+    desc: 'Structured split header and strong section markers for business roles.',
+    entry: 'stack', skills: 'rows', icons: true, font: 'lato', accent: '#1f3a5f' },
 
-  { id: 'studio', name: 'Studio', pro: true, ats: false,
-    desc: 'Modern two-column layout with a tinted header for creative and product roles.',
-    layout: 'two', sideFirst: true, header: 'top', contact: 'side', photo: 'head', monogram: true,
-    side: ['skills', 'languages', 'certifications', 'interests', 'awards', 'references'],
-    entry: 'stack', skills: 'rows', sideSkills: 'tags', langs: 'dots', icons: true, font: 'outfit', accent: '#0f766e' }
+  { id: 'studio', name: 'Studio', pro: true, best: ['Creative', 'Product'],
+    desc: 'Tinted header and pill skills for product, design and startup roles.',
+    photo: 'head', monogram: true, entry: 'stack', skills: 'tags', icons: true, font: 'outfit', accent: '#0f766e' }
 ];
+RB.TEMPLATES.forEach(function (t) { t.layout = 'one'; t.header = 'top'; t.contact = 'head'; t.langs = 'inline'; t.ats = true; });
+RB.INDUSTRIES = ['Tech', 'Business', 'Creative', 'Finance & Law', 'Leadership', 'Academic'];
 
 RB.tpl = function (id) {
   return RB.TEMPLATES.find(function (t) { return t.id === id; }) || RB.TEMPLATES[0];

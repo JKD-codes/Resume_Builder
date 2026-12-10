@@ -21,6 +21,27 @@
 
   RB.STRONG_VERBS = STRONG;
 
+  // Headings ATS systems recognise for each section type.
+  var HEADINGS = {
+    summary: /summary|profile|objective|about/i,
+    experience: /experience|employment|work history|career/i,
+    education: /education|academic|qualification/i,
+    skills: /skill|competenc|technolog|expertise|tools/i,
+    projects: /project/i,
+    certifications: /certif|licen[cs]e|credential|course/i,
+    awards: /award|honou?r|achievement|recognition/i,
+    languages: /language/i,
+    volunteer: /volunt|community|leadership/i,
+    publications: /publication|paper|research|patent/i,
+    references: /reference/i,
+    interests: /interest|hobb|activit/i
+  };
+  RB.HEADINGS = HEADINGS;
+  var MONTH = '(jan|feb|mar|apr|may|jun|jul|aug|sep|sept|oct|nov|dec)[a-z]*\\.?';
+  var DATE_OK = new RegExp('^(' + MONTH + '\\s+)?(19|20)\\d{2}$|^(0?[1-9]|1[0-2])[/.-](19|20)\\d{2}$|^(19|20)\\d{2}[/.-](0?[1-9]|1[0-2])$|^(present|current|now|ongoing|today)$', 'i');
+  var EMAIL = /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i;
+  var EMOJI = /[\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{FE0F}]/u;
+
   function allBullets(doc) {
     var out = [];
     (doc.sections || []).forEach(function (s) {
@@ -41,8 +62,10 @@
     function add(id, ok, w, title, tip, jump) { checks.push({ id: id, ok: !!ok, w: w, title: title, tip: tip, jump: jump }); }
 
     var contactMissing = ['name', 'email', 'phone', 'location'].filter(function (k) { return !String(b[k] || '').trim(); });
-    add('contact', !contactMissing.length, 10, 'Complete contact details',
-      contactMissing.length ? 'Add your ' + contactMissing.join(', ') + '. Recruiters need an easy way to reach you.' : 'Name, email, phone and location are all present.', 'basics');
+    var badEmail = String(b.email || '').trim() && !EMAIL.test(String(b.email).trim());
+    add('contact', !contactMissing.length && !badEmail, 10, 'Complete contact details',
+      contactMissing.length ? 'Add your ' + contactMissing.join(', ') + '. Recruiters and ATS need an easy way to reach you.'
+        : badEmail ? 'Your email address doesn\'t look valid. ATS systems can\'t parse it.' : 'Name, email, phone and location are all present and readable.', 'basics');
 
     add('links', b.linkedin || b.website || b.github, 5, 'Professional link',
       'Add a LinkedIn, portfolio or GitHub URL — most recruiters check one before calling.', 'basics');
@@ -111,6 +134,37 @@
     add('pages', pages <= 2, 5, 'Length: 1–2 pages',
       pages <= 2 ? 'Your resume is ' + pages + ' page' + (pages > 1 ? 's' : '') + '.' : 'Your resume is ' + pages + ' pages. Recruiters expect 1–2 — use Smart Fit or trim older roles.', 'design');
 
+    // Standard section headings
+    var odd = (doc.sections || []).filter(function (x) {
+      if (!x.visible || x.type === 'custom' || !HEADINGS[x.type]) return false;
+      var def = RB.SECTION_TYPES[x.type];
+      var has = def.kind === 'items' ? filledItems(x).length : String(x.content || '').trim();
+      return has && !HEADINGS[x.type].test(x.title || '');
+    });
+    add('headings', !odd.length, 5, 'Standard section headings',
+      odd.length ? 'ATS may not recognise “' + odd[0].title + '”. Rename it to a standard heading such as “' + RB.SECTION_TYPES[odd[0].type].label + '”.'
+        : 'Every heading is one ATS systems recognise (Experience, Education, Skills…).', odd[0] && odd[0].id);
+
+    // Dates an ATS can read
+    var badDates = [], dateSec = null;
+    (doc.sections || []).forEach(function (x) {
+      if (!x.visible || !x.items) return;
+      filledItems(x).forEach(function (i) {
+        ['start', 'end', 'date'].forEach(function (k) {
+          var v = String(i[k] || '').trim();
+          if (v && !DATE_OK.test(v)) { badDates.push(v); dateSec = dateSec || x; }
+        });
+      });
+    });
+    add('dates', !badDates.length, 5, 'Dates ATS can read',
+      badDates.length ? '“' + badDates[0] + '” may not parse. Use formats like “Mar 2021”, “03/2021” or “2021”, and “Present” for current roles.'
+        : 'All dates use formats ATS systems understand.', dateSec && dateSec.id);
+
+    // Emoji & decorative symbols
+    var emo = EMOJI.test(RB.docText(doc));
+    add('symbols', !emo, 3, 'No emoji or special symbols',
+      emo ? 'Remove emoji and decorative symbols. Many ATS turn them into garbled characters.' : 'Clean text with no emoji or decorative symbols.', exp && exp.id);
+
     var total = 0, got = 0;
     checks.forEach(function (c) { total += c.w; if (c.ok) got += c.w; });
     var score = Math.round(100 * got / total);
@@ -171,6 +225,34 @@
     });
     var pct = picked.length ? Math.round(100 * matched.length / picked.length) : 0;
     return { pct: pct, matched: matched, missing: missing, total: picked.length };
+  };
+
+  /* ---- ATS parse simulation --------------------------------------------- */
+  // text: the resume as an ATS extracts it (reading order of the PDF).
+  RB.atsParse = function (doc, text) {
+    var lines = String(text || '').split('\n').map(function (x) { return x.trim(); }).filter(Boolean);
+    var email = (text.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i) || [])[0] || '';
+    var phone = (text.match(/\+?\d[\d\s().-]{7,}\d/) || [])[0] || '';
+    var noMail = text.replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/ig, ' ');
+    var link = (noMail.match(/linkedin\.com\/[^\s|]+/i) || noMail.match(/github\.com\/[^\s|]+/i) ||
+      noMail.match(/(https?:\/\/)?(www\.)?[a-z0-9-]+\.(dev|io|me|com|in|co|org|net|app|site)(\/[^\s|]*)?(?=\s|$|\|)/i) || [])[0] || '';
+    var low = lines.map(function (l) { return l.toLowerCase(); });
+    var sections = (doc.sections || []).filter(function (x) {
+      if (!x.visible) return false;
+      var def = RB.SECTION_TYPES[x.type];
+      return def.kind === 'items' ? filledItems(x).length : String(x.content || '').trim();
+    }).map(function (x) {
+      var t = String(x.title || '').trim();
+      return { title: t, found: low.indexOf(t.toLowerCase()) > -1, standard: x.type === 'custom' || !HEADINGS[x.type] || HEADINGS[x.type].test(t) };
+    });
+    var roles = filledItems(sec(doc, 'experience')).length;
+    var skills = 0;
+    filledItems(sec(doc, 'skills')).forEach(function (i) { skills += U.splitList(i.items).length; });
+    return {
+      name: lines[0] || '', email: email, phone: phone.trim(), link: link,
+      sections: sections, roles: roles, skills: skills, lines: lines.length,
+      nameOk: !!(lines[0] && doc.basics && lines[0].toLowerCase() === String(doc.basics.name || '').trim().toLowerCase())
+    };
   };
 
   /* ---- plain text ------------------------------------------------------ */
